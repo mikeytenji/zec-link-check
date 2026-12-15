@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zec-link-check — is this Zcash link really official?</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 44rem; padding: 0 1rem; line-height: 1.5; }
+  textarea { width: 100%; min-height: 6rem; font: inherit; padding: .6rem; box-sizing: border-box; }
+  button { font: inherit; padding: .5rem 1.2rem; cursor: pointer; }
+  .verdict { border: 2px solid #888; border-radius: .5rem; padding: 1rem; margin-top: 1rem; }
+  .matches_official { border-color: #1a7f37; }
+  .high_risk { border-color: #b3261e; }
+  .unknown { border-color: #b58900; }
+  code { background: #eee; padding: 0 .3rem; border-radius: .25rem; word-break: break-all; }
+  .small { font-size: .9em; color: #444; }
+</style>
+</head>
+<body>
+<h1>zec-link-check</h1>
+<p id="intro"></p>
+<label>
+  <span id="label"></span>
+  <textarea id="input" placeholder="https://…"></textarea>
+</label>
+<p>
+  <button id="run"></button>
+  <button id="lang" type="button">Bahasa Indonesia</button>
+</p>
+<div id="out" aria-live="polite"></div>
+<p class="small" id="foot"></p>
+
+<script type="module">
+import { check } from "./lib/check.js";
+
+const STR = {
+  en: {
+    intro: "Paste a link, domain, or message that claims to be Zcash, a Zcash wallet, or Zcash support. The check runs entirely in your browser — nothing is sent anywhere. This tool never asks for a seed phrase or viewing key, and neither should anyone else.",
+    label: "Link or message to check",
+    run: "Check",
+    foot: "A match only means the domain is in the curated registry (registry.json, with sources and dates). It is not a guarantee of safety. When in doubt, type the official address yourself instead of clicking.",
+    verdict: {
+      matches_official: "Matches a known official domain",
+      unknown: "Unknown — not in the registry",
+      high_risk: "High risk — do not click, download, or enter anything",
+    },
+    next: {
+      matches_official: "Still compare the full address character by character before downloading or sending funds.",
+      unknown: "Do not trust it yet. Find the project through z.cash or the community forum and compare domains.",
+      high_risk: "Close it. If you already entered a seed phrase anywhere, move funds to a new wallet immediately and treat the old seed as burned.",
+    },
+    reasons: {
+      official_domain: "Domain matches the registry entry",
+      known_github_org: "Known GitHub organisation",
+      reported_impersonation: "Domain reported as impersonation (see registry source)",
+      brand_in_unknown_domain: "Uses a Zcash brand name but is not an official domain",
+      lookalike_domain: "Lookalike of official domain",
+      official_domain_as_subdomain: "Official domain used as a subdomain of another site",
+      homoglyph_host: "Host contains lookalike (homoglyph) characters",
+      punycode_host: "Punycode host — check what it really spells",
+      url_shortener: "URL shortener hides the real destination",
+      ip_host: "Raw IP address host",
+      plain_http: "Plain HTTP, not HTTPS",
+      userinfo_trick: "URL contains a misleading @ part",
+      unknown_github_org: "GitHub organisation not in the registry",
+      asks_seed_phrase: "Message asks for a seed/recovery phrase — no legitimate team ever does",
+      asks_viewing_or_private_key: "Message asks for a viewing/private key — never share it",
+      validate_or_sync_wallet: "“Validate/sync/migrate your wallet” pitch — classic drainer script",
+      fake_support_dm: "Unsolicited support/admin contact pattern",
+      giveaway_urgency: "Giveaway/airdrop urgency pattern",
+      web_wallet_restore: "Web-wallet restore pitch — Zodl has no web version",
+      no_link_found: "No link found in the text",
+      empty_input: "Nothing to check",
+      unparseable: "Could not parse this link",
+    },
+  },
+  id: {
+    intro: "Tempel link, domain, atau pesan yang mengaku sebagai Zcash, wallet Zcash, atau support Zcash. Pemeriksaan berjalan sepenuhnya di browser Anda — tidak ada yang dikirim ke mana pun. Tool ini tidak pernah meminta seed phrase atau viewing key, dan tidak ada pihak sah yang memintanya.",
+    label: "Link atau pesan yang diperiksa",
+    run: "Periksa",
+    foot: "Cocok hanya berarti domain ada di registry terkurasi (registry.json, lengkap dengan sumber dan tanggal). Itu bukan jaminan aman. Bila ragu, ketik sendiri alamat resminya, jangan klik.",
+    verdict: {
+      matches_official: "Cocok dengan domain resmi yang dikenal",
+      unknown: "Tidak dikenal — tidak ada di registry",
+      high_risk: "Risiko tinggi — jangan klik, unduh, atau masukkan apa pun",
+    },
+    next: {
+      matches_official: "Tetap bandingkan alamat lengkapnya huruf demi huruf sebelum mengunduh atau mengirim dana.",
+      unknown: "Jangan percaya dulu. Cari proyeknya lewat z.cash atau forum komunitas, lalu bandingkan domainnya.",
+      high_risk: "Tutup. Jika Anda sudah memasukkan seed phrase di mana pun, segera pindahkan dana ke wallet baru dan anggap seed lama hangus.",
+    },
+    reasons: {
+      official_domain: "Domain cocok dengan entri registry",
+      known_github_org: "Organisasi GitHub yang dikenal",
+      reported_impersonation: "Domain dilaporkan sebagai peniru (lihat sumber di registry)",
+      brand_in_unknown_domain: "Memakai nama brand Zcash tapi bukan domain resmi",
+      lookalike_domain: "Mirip domain resmi",
+      official_domain_as_subdomain: "Domain resmi dipakai sebagai subdomain situs lain",
+      homoglyph_host: "Host mengandung karakter mirip (homoglyph)",
+      punycode_host: "Host punycode — periksa ejaan aslinya",
+      url_shortener: "Shortener menyembunyikan tujuan asli",
+      ip_host: "Host berupa alamat IP mentah",
+      plain_http: "HTTP biasa, bukan HTTPS",
+      userinfo_trick: "URL mengandung bagian @ yang menyesatkan",
+      unknown_github_org: "Organisasi GitHub tidak ada di registry",
+      asks_seed_phrase: "Pesan meminta seed/recovery phrase — tim sah tidak pernah memintanya",
+      asks_viewing_or_private_key: "Pesan meminta viewing/private key — jangan pernah dibagikan",
+      validate_or_sync_wallet: "Ajakan “validasi/sinkronisasi/migrasi dompet” — pola drainer klasik",
+      fake_support_dm: "Pola kontak support/admin tanpa diminta",
+      giveaway_urgency: "Pola urgensi giveaway/airdrop",
+      web_wallet_restore: "Ajakan restore wallet di web — Zodl tidak punya versi web",
+      no_link_found: "Tidak ada link di teks",
+      empty_input: "Tidak ada yang diperiksa",
+      unparseable: "Link tidak bisa dibaca",
+    },
+  },
+};
+
+let lang = "en";
+const $ = (id) => document.getElementById(id);
+function render() {
+  const s = STR[lang];
+  document.documentElement.lang = lang;
+  $("intro").textContent = s.intro;
+  $("label").textContent = s.label;
+  $("run").textContent = s.run;
+  $("foot").textContent = s.foot;
+  $("lang").textContent = lang === "en" ? "Bahasa Indonesia" : "English";
+}
+$("lang").onclick = () => { lang = lang === "en" ? "id" : "en"; render(); };
+$("run").onclick = () => {
+  const s = STR[lang];
+  const r = check($("input").value);
+  const items = [];
+  for (const reason of r.reasons) items.push(reason);
+  for (const link of r.links) for (const reason of link.reasons) items.push(reason);
+  const lis = items.map((x) =>
+    "<li>" + (s.reasons[x.code] || x.code) + (x.detail ? ": <code>" + x.detail.replace(/</g, "&lt;") + "</code>" : "") + "</li>"
+  ).join("");
+  $("out").innerHTML =
+    '<div class="verdict ' + r.verdict + '"><strong>' + s.verdict[r.verdict] + "</strong>" +
+    (lis ? "<ul>" + lis + "</ul>" : "") +
+    "<p>" + s.next[r.verdict] + "</p></div>";
+};
+render();
+</script>
+</body>
+</html>
