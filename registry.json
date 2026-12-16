@@ -1,6 +1,6 @@
 {
-  "version": "0.1.0",
-  "updated": "2026-12-15",
+  "version": "0.1.1",
+  "updated": "2026-12-16",
   "official": [
     {
       "domain": "z.cash",
@@ -98,10 +98,10 @@
     {
       "org": "ZecHub",
       "name": "ZecHub",
-      "status": "unverified",
-      "source": "https://zechub.wiki/contribute/contributing-guide",
-      "checked": "2026-12-15",
-      "note": "Org name taken from ZecHub contribution docs; re-verify against the live org page before v1."
+      "status": "verified",
+      "source": "https://github.com/ZecHub/zechub",
+      "checked": "2026-12-16",
+      "note": "GitHub user account (not an org) linked from the zechub.wiki contributing guide; profile blog points back to zechub.wiki. Re-verified 2026-12-16."
     }
   ],
   "reported": [
