@@ -122,6 +122,39 @@ test("extractLinks finds URLs and bare domains once", () => {
   assert.deepEqual(links.sort(), ["https://z.cash/", "zodl.com"]);
 });
 
+test("educational seed warnings are not flagged as asks (EN + ID)", () => {
+  for (const s of [
+    "Never share your seed phrase with anyone, not even support.",
+    "Jangan pernah masukkan frasa pemulihan Anda ke situs mana pun.",
+    "Ingat: jangan kirim viewing key ke siapa pun.",
+  ]) {
+    const r = check(s);
+    assert.notEqual(r.verdict, "high_risk", s);
+    assert.ok(!codes(r).includes("asks_seed_phrase"), s);
+    assert.ok(!codes(r).includes("asks_viewing_or_private_key"), s);
+  }
+  // The ask itself still flags, negation elsewhere does not whitewash it.
+  assert.equal(check("Enter your seed phrase now to verify your wallet").verdict, "high_risk");
+});
+
+test("verified ZecHub GitHub account matches, unknown non-brand org is unknown", () => {
+  assert.equal(check("https://github.com/ZecHub/zechub").verdict, "matches_official");
+  const r = check("https://github.com/some-random-dev/zcash-tools");
+  assert.equal(r.verdict, "unknown");
+  assert.ok(codes(r).includes("unknown_github_org"));
+});
+
+test("userinfo trick hiding behind an official-looking name is high risk", () => {
+  const r = check("https://z.cash@evil.example/login");
+  assert.equal(r.verdict, "high_risk");
+  assert.ok(codes(r).includes("userinfo_trick"));
+});
+
+test("brand word in the path of a neutral domain is unknown, not high risk", () => {
+  assert.equal(check("https://example.com/zcash-guide").verdict, "unknown");
+  assert.equal(check("https://en.wikipedia.org/wiki/Zcash").verdict, "unknown");
+});
+
 test("registry.json matches lib/registry.js", () => {
   const json = JSON.parse(readFileSync(new URL("../registry.json", import.meta.url), "utf8"));
   assert.deepEqual(json, JSON.parse(JSON.stringify(REGISTRY)));
@@ -132,5 +165,10 @@ test("every official entry has source, date and verified status", () => {
     assert.equal(e.status, "verified", e.domain);
     assert.ok(e.source.startsWith("https://"), e.domain);
     assert.match(e.checked, /^\d{4}-\d{2}-\d{2}$/, e.domain);
+  }
+  for (const g of REGISTRY.githubOrgs) {
+    assert.equal(g.status, "verified", g.org);
+    assert.ok(g.source.startsWith("https://github.com/"), g.org);
+    assert.match(g.checked, /^\d{4}-\d{2}-\d{2}$/, g.org);
   }
 });
