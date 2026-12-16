@@ -1,5 +1,9 @@
 # zec-link-check
 
+[![test](https://github.com/mikeytenji/zec-link-check/actions/workflows/test.yml/badge.svg)](https://github.com/mikeytenji/zec-link-check/actions/workflows/test.yml)
+
+Live demo: https://mikeytenji.github.io/zec-link-check/
+
 Offline, zero-dependency checker for links, domains and messages that claim
 to be Zcash, a Zcash wallet, or Zcash support. English + Bahasa Indonesia.
 
